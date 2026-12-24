@@ -1,0 +1,14 @@
+# Compiled binaries and build artifacts
+build/
+bank_app
+*.o
+
+# Local IDE & macOS files
+.DS_Store
+.vscode/
+
+# Temporary migration script
+migrate_csv.py
+
+# Legacy CSV data (optional—keep if you want sample data in the repo)
+# data/*.csv

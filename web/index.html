@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RoyalMint Bank — La Casa de Papel Vault Portal</title>
+  <link rel="icon" type="image/svg+xml" href="logo.webp" />
+  <link rel="shortcut icon" href="logo.webp" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- AUTHENTICATION GATEWAY -->
+  <div id="auth-screen" class="auth-container">
+    <div class="auth-card">
+      <div class="brand-header">
+        <img src="logo.webp" alt="RoyalMint Bank Mask Logo" class="brand-logo-img" />
+        <h1>ROYAL<span>MINT</span> BANK</h1>
+        <p>La Casa de Papel • Vault Reserve System</p>
+      </div>
+
+      <div class="tab-switch">
+        <button id="tab-login" class="active" onclick="switchAuthTab('login')">Vault Login</button>
+        <button id="tab-register" onclick="switchAuthTab('register')">Open Identity</button>
+      </div>
+
+      <form id="login-form" onsubmit="handleLogin(event)">
+        <label>Operative / Customer ID</label>
+        <input type="text" id="login-id" placeholder="e.g. CUST101 or ADMIN01" required />
+        <label>Vault Passcode</label>
+        <input type="password" id="login-pass" placeholder="Enter password" required />
+        <button type="submit" class="btn-primary">Enter RoyalMint Vault</button>
+        <p class="hint">Professor / Admin Access: <code>ADMIN01</code> / <code>admin123</code></p>
+      </form>
+
+      <form id="register-form" class="hidden" onsubmit="handleRegister(event)">
+        <label>Choose Customer ID</label>
+        <input type="text" id="reg-id" placeholder="e.g. CUST001" required />
+        <label>Full Name</label>
+        <input type="text" id="reg-name" placeholder="Your Name" required />
+        <label>Secure Phone Number</label>
+        <input type="text" id="reg-phone" placeholder="9876543210" required />
+        <label>Create Passcode</label>
+        <input type="password" id="reg-pass" placeholder="Create strong password" required />
+        <button type="submit" class="btn-primary">Register Vault Identity</button>
+      </form>
+
+      <div id="auth-msg" class="toast hidden"></div>
+    </div>
+  </div>
+
+  <!-- MAIN PORTAL SHELL -->
+  <div id="app-shell" class="app-layout hidden">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <img src="logo.webp" alt="RoyalMint Logo" class="sidebar-logo" />
+        <div>
+          <h2>ROYAL<span>MINT</span></h2>
+          <small>RESERVE BANK • C++17</small>
+        </div>
+      </div>
+
+      <div class="sidebar-section-label" id="sidebar-role-tag">CUSTOMER VAULT</div>
+
+      <!-- EXPANDED CUSTOMER NAVIGATION (8 OPTIONS) -->
+      <nav id="customer-nav" class="nav-links">
+        <button class="nav-btn active" onclick="showSection('cust-dashboard', this)">
+          <span class="nav-icon">🏛️</span> Command Dashboard
+        </button>
+        <button class="nav-btn" onclick="showSection('cust-accounts', this)">
+          <span class="nav-icon">💰</span> Vault Accounts
+        </button>
+        <button class="nav-btn" onclick="showSection('cust-cash', this)">
+          <span class="nav-icon">💵</span> Deposit & Withdraw
+        </button>
+        <button class="nav-btn" onclick="showSection('cust-wire', this)">
+          <span class="nav-icon">⚡</span> Funds Transfer
+        </button>
+        <button class="nav-btn" onclick="showSection('cust-ledger', this)">
+          <span class="nav-icon">📜</span> Full Ledger Statement
+        </button>
+        <button class="nav-btn" onclick="showSection('cust-cards', this)">
+          <span class="nav-icon">💳</span> RoyalMint Cards
+        </button>
+        <button class="nav-btn" onclick="showSection('cust-loans', this)">
+          <span class="nav-icon">🏦</span> Credit & Loans
+        </button>
+        <button class="nav-btn" onclick="showSection('cust-security', this)">
+          <span class="nav-icon">🎭</span> Identity & KYC Status
+        </button>
+      </nav>
+
+      <!-- EXPANDED ADMIN / PROFESSOR NAVIGATION (5 OPTIONS) -->
+      <nav id="admin-nav" class="nav-links hidden">
+        <button class="nav-btn active" onclick="showSection('admin-overview', this)">
+          <span class="nav-icon">📊</span> Vault Reserve Overview
+        </button>
+        <button class="nav-btn" onclick="showSection('admin-kyc', this)">
+          <span class="nav-icon">🎭</span> KYC Identity Approvals
+        </button>
+        <button class="nav-btn" onclick="showSection('admin-accounts', this)">
+          <span class="nav-icon">🔒</span> Account Freeze Controls
+        </button>
+        <button class="nav-btn" onclick="showSection('admin-loans', this)">
+          <span class="nav-icon">⚖️</span> Loan Desk
+        </button>
+        <button class="nav-btn" onclick="showSection('admin-interest', this)">
+          <span class="nav-icon">🪙</span> Interest Batch
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="vault-status-dot"><span></span> CSV Vault Synced</div>
+        <button class="btn-logout" onclick="logout()">Exit Vault</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="topbar-left">
+          <span class="badge-crimson" id="topbar-welcome">Welcome, Operative!</span>
+          <span class="topbar-sub" id="topbar-date">RoyalMint Central Reserve</span>
+        </div>
+        <div class="topbar-right">
+          <span id="topbar-balance-label">Net Vault Liquidity: <strong id="topbar-balance">₹0.00</strong></span>
+        </div>
+      </header>
+
+      <div id="global-toast" class="toast hidden"></div>
+
+      <!-- 1. CUSTOMER: COMMAND DASHBOARD -->
+      <section id="cust-dashboard" class="view-section">
+        <div class="hero-card">
+          <div class="hero-left">
+            <img src="logo.webp" alt="Mask Emblem" class="hero-mask" />
+            <div>
+              <h2 id="hero-name">CUSTOMER NAME</h2>
+              <p id="hero-meta">ID: — | Phone: —</p>
+            </div>
+          </div>
+          <span class="status-pill" id="hero-kyc-pill">KYC Pending</span>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span>Total Liquid Balance</span>
+            <h3 class="gold" id="kpi-balance">₹0.00</h3>
+            <small id="kpi-acc-count">0 Active Accounts</small>
+          </div>
+          <div class="kpi-card">
+            <span>Issued Royal Cards</span>
+            <h3 class="crimson" id="kpi-card-summary">0 Cards</h3>
+            <small id="kpi-card-sub">No cards linked</small>
+          </div>
+          <div class="kpi-card">
+            <span>Active Loan Exposure</span>
+            <h3 class="white" id="kpi-loan">₹0.00</h3>
+            <small id="kpi-loan-sub">0 Active Loans</small>
+          </div>
+        </div>
+
+        <div class="dashboard-split">
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Recent Vault Movements</h3>
+              <button class="btn-link" onclick="showSection('cust-ledger')">View Full Ledger →</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Txn ID</th>
+                    <th>Account</th>
+                    <th>Timestamp</th>
+                    <th>Type</th>
+                    <th>Amount</th>
+                    <th>Post Balance</th>
+                  </tr>
+                </thead>
+                <tbody id="recent-txns-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Express Funds Transfer</h3>
+            <form onsubmit="handleQuickTransfer(event)">
+              <label>Source Account</label>
+              <select id="qt-from" required></select>
+              <label>Target Account Number</label>
+              <input type="text" id="qt-to" placeholder="e.g. ACC1002" required />
+              <label>Transfer Amount (₹)</label>
+              <input type="number" step="0.01" min="0.01" id="qt-amount" placeholder="250.00" required />
+              <button type="submit" class="btn-primary">Execute Funds Transfer</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. CUSTOMER: VAULT ACCOUNTS -->
+      <section id="cust-accounts" class="view-section hidden">
+        <div class="two-col">
+          <div class="panel">
+            <h3>Open New Vault Account</h3>
+            <form onsubmit="handleCreateAccount(event)">
+              <label>Desired Account Number</label>
+              <input type="text" id="new-acc-num" placeholder="e.g. RM-1001" required />
+              <label>Account Tier</label>
+              <select id="new-acc-type">
+                <option value="SAVINGS">Royal Savings (4.0% APY • Min ₹500)</option>
+                <option value="CURRENT">Syndicate Current (₹2,000 Overdraft)</option>
+              </select>
+              <label>Opening Bullion Deposit (₹)</label>
+              <input type="number" step="0.01" min="0" id="new-acc-bal" placeholder="1500.00" required />
+              <button type="submit" class="btn-primary">Initialize Account</button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <h3>Active Vault Accounts</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Account No.</th>
+                    <th>Tier</th>
+                    <th>Balance</th>
+                    <th>Vault Status</th>
+                  </tr>
+                </thead>
+                <tbody id="accounts-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. CUSTOMER: DEPOSIT & WITHDRAW -->
+      <section id="cust-cash" class="view-section hidden">
+        <div class="two-col">
+          <div class="panel">
+            <h3>Deposit Bullion / Cash</h3>
+            <form onsubmit="handleDeposit(event)">
+              <label>Destination Vault Account</label>
+              <select id="dep-acc" required></select>
+              <label>Deposit Amount (₹)</label>
+              <input type="number" step="0.01" min="0.01" id="dep-amt" placeholder="500.00" required />
+              <button type="submit" class="btn-primary">Confirm Deposit</button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <h3>Withdraw Funds</h3>
+            <form onsubmit="handleWithdraw(event)">
+              <label>Source Vault Account</label>
+              <select id="wit-acc" required></select>
+              <label>Withdrawal Amount (₹)</label>
+              <input type="number" step="0.01" min="0.01" id="wit-amt" placeholder="200.00" required />
+              <button type="submit" class="btn-primary">Confirm Withdrawal</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. CUSTOMER: DEDICATED WIRE TRANSFER -->
+      <section id="cust-wire" class="view-section hidden">
+        <div class="panel" style="max-width: 560px;">
+          <h3>Atomic Inter-Account Funds Transfer</h3>
+          <p style="color: var(--text-muted); font-size: 0.86rem; margin-bottom: 1rem;">
+            Transfers are strictly atomic: if the source account lacks funds or breaches minimum balance/overdraft limits, the transaction rolls back automatically.
+          </p>
+          <form onsubmit="handleDedicatedTransfer(event)">
+            <label>From Your Account</label>
+            <select id="wire-from" required></select>
+            <label>Beneficiary Account Number</label>
+            <input type="text" id="wire-to" placeholder="Enter destination account ID" required />
+            <label>Amount (₹)</label>
+            <input type="number" step="0.01" min="0.01" id="wire-amount" placeholder="500.00" required />
+            <button type="submit" class="btn-primary">Authorize Atomic Transfer</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- 5. CUSTOMER: FULL LEDGER STATEMENT -->
+      <section id="cust-ledger" class="view-section hidden">
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Complete Immutable Audit Ledger</h3>
+            <select id="ledger-filter" style="width: 220px;" onchange="renderFilteredLedger()">
+              <option value="ALL">All Transaction Types</option>
+              <option value="DEPOSIT">Deposits Only</option>
+              <option value="WITHDRAWAL">Withdrawals Only</option>
+              <option value="TRANSFER_OUT">Transfers Out</option>
+              <option value="TRANSFER_IN">Transfers In</option>
+              <option value="INTEREST">Interest Credits</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Transaction ID</th>
+                  <th>Account</th>
+                  <th>Timestamp</th>
+                  <th>Operation</th>
+                  <th>Amount</th>
+                  <th>Closing Balance</th>
+                </tr>
+              </thead>
+              <tbody id="full-ledger-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. CUSTOMER: ROYALMINT CARDS -->
+      <section id="cust-cards" class="view-section hidden">
+        <div class="two-col">
+          <div class="panel">
+            <h3>Issue RoyalMint Card</h3>
+            <form onsubmit="handleIssueCard(event)">
+              <label>16-Digit Card Number</label>
+              <input type="text" id="card-num" placeholder="4532890011223344" required />
+              <label>Security PIN</label>
+              <input type="password" id="card-pin" placeholder="4-digit PIN" required />
+              <label>Card Category</label>
+              <select id="card-type">
+                <option value="DEBIT">RoyalMint Crimson Debit</option>
+                <option value="CREDIT">Dalí Black Credit Line</option>
+              </select>
+              <label>Credit Line Limit (₹ for Credit Cards)</label>
+              <input type="number" step="0.01" min="0" id="card-limit" value="10000" />
+              <button type="submit" class="btn-primary">Mint New Card</button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <h3>Active Card Portfolio</h3>
+            <div id="cards-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. CUSTOMER: LOANS & EMI -->
+      <section id="cust-loans" class="view-section hidden">
+        <div class="two-col">
+          <div class="panel">
+            <h3>Apply for Vault Credit Line</h3>
+            <form onsubmit="handleApplyLoan(event)">
+              <label>Loan Reference ID</label>
+              <input type="text" id="loan-id" placeholder="LN-2026-01" required />
+              <label>Principal Amount (₹)</label>
+              <input type="number" step="0.01" min="100" id="loan-prin" placeholder="15000" oninput="previewEMI()" required />
+              <label>Annual Interest Rate (%)</label>
+              <input type="number" step="0.1" min="0" id="loan-rate" value="7.5" oninput="previewEMI()" required />
+              <label>Repayment Tenure (Months)</label>
+              <input type="number" min="1" id="loan-tenure" value="24" oninput="previewEMI()" required />
+              <div class="emi-preview-box">
+                Estimated Monthly EMI: <strong id="emi-preview-val">₹675.00 / mo</strong>
+              </div>
+              <button type="submit" class="btn-primary">Submit Loan Request</button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <h3>Your Loans & Monthly EMI Settlement</h3>
+            <div id="loans-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. CUSTOMER: IDENTITY & KYC -->
+      <section id="cust-security" class="view-section hidden">
+        <div class="panel" style="max-width: 600px;">
+          <h3>Operative Identity & Vault Clearance</h3>
+          <div class="profile-grid" id="security-profile-details"></div>
+        </div>
+      </section>
+
+      <!-- ADMIN 1: OVERVIEW -->
+      <section id="admin-overview" class="view-section hidden">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span>Active Accounts</span>
+            <h3 class="crimson" id="admin-total-accs">0</h3>
+            <small>Tracked via Account::totalAccounts</small>
+          </div>
+          <div class="kpi-card">
+            <span>Total RoyalMint Liquidity</span>
+            <h3 class="gold" id="admin-liquidity">₹0.00</h3>
+            <small>Verified via auditSystemBalances()</small>
+          </div>
+          <div class="kpi-card">
+            <span>Registered Profiles</span>
+            <h3 class="white" id="admin-total-users">0</h3>
+            <small>Customers & Staff</small>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Live Vault Accounts Summary</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Account No.</th><th>Owner ID</th><th>Tier</th><th>Balance</th><th>Status</th></tr>
+              </thead>
+              <tbody id="admin-overview-accs"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ADMIN 2: KYC APPROVALS -->
+      <section id="admin-kyc" class="view-section hidden">
+        <div class="panel">
+          <h3>Customer Directory & KYC Clearance Desk</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>User ID</th><th>Full Name</th><th>Role</th><th>Identity Details</th><th>Clearance Action</th></tr>
+              </thead>
+              <tbody id="admin-users-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ADMIN 3: ACCOUNT FREEZE CONTROLS -->
+      <section id="admin-accounts" class="view-section hidden">
+        <div class="panel">
+          <h3>Vault Lockdown & Account Freeze Controls</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Account No.</th><th>Customer ID</th><th>Tier</th><th>Balance</th><th>Security Lock</th></tr>
+              </thead>
+              <tbody id="admin-accs-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ADMIN 4: LOAN APPROVALS -->
+      <section id="admin-loans" class="view-section hidden">
+        <div class="panel">
+          <h3>Loan Underwriting & Disbursement Desk</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Loan ID</th><th>Customer ID</th><th>Principal</th><th>Monthly EMI</th><th>Outstanding</th><th>Approval</th></tr>
+              </thead>
+              <tbody id="admin-loans-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ADMIN 5: INTEREST BATCH -->
+      <section id="admin-interest" class="view-section hidden">
+        <div class="panel" style="max-width: 560px;">
+          <h3>Annual Bullion Interest Accrual</h3>
+          <p style="color: var(--text-muted); font-size: 0.88rem; margin-bottom: 1.2rem;">
+            Triggers polymorphic <code>SavingsAccount::applyInterest()</code> across all active Savings accounts in the RoyalMint vault and records an <code>INTEREST</code> audit entry.
+          </p>
+          <button class="btn-primary" onclick="handleApplyInterest()">Execute Annual Interest Batch</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
