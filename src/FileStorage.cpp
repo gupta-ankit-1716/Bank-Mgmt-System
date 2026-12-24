@@ -110,7 +110,8 @@ bool FileStorage::saveAll(const std::vector<User*>& users, const std::vector<Acc
 
     execSQL(conn, "START TRANSACTION;");
 
-    // 1. Insert any newly registered users without deleting or overwriting existing manual users
+    // 1. Insert newly registered users; on duplicate, update kycOrDept so KYC
+    //    verification (or an employee's department) persists across restarts
     for (const User* u : users) {
         std::string f5, f6;
         if (u->getRole() == "CUSTOMER") {
@@ -124,13 +125,14 @@ bool FileStorage::saveAll(const std::vector<User*>& users, const std::vector<Acc
         }
 
         std::ostringstream q;
-        q << "INSERT IGNORE INTO users (userId, role, name, passwordHash, phoneOrEmpId, kycOrDept) VALUES ('"
+        q << "INSERT INTO users (userId, role, name, passwordHash, phoneOrEmpId, kycOrDept) VALUES ('"
           << escapeSQL(conn, u->getId()) << "','"
           << escapeSQL(conn, u->getRole()) << "','"
           << escapeSQL(conn, u->getName()) << "','"
           << escapeSQL(conn, u->getPasswordHash()) << "','"
           << escapeSQL(conn, f5) << "','"
-          << escapeSQL(conn, f6) << "');";
+          << escapeSQL(conn, f6) << "') "
+          << "ON DUPLICATE KEY UPDATE kycOrDept = VALUES(kycOrDept);";
         execSQL(conn, q.str());
 
         // 2. Insert new cards & update existing card debt/blockStatus in-place

@@ -1,5 +1,6 @@
 #include "User.h"
 #include <sstream> //string stream lib
+#include <iomanip>
 #include <cstdint> // used for password/ pin hashing for consistent output
 
 namespace {// it ensures this fn is only accessible to this cpp file
@@ -10,7 +11,9 @@ namespace {// it ensures this fn is only accessible to this cpp file
             hash *= 1099511628211ULL;
         }
         std::ostringstream oss;
-        oss << std::hex << hash;
+        // Zero-pad to 16 hex chars so a stored hash is always recognised
+        // as a hash (not re-hashed as plaintext) when loaded back
+        oss << std::hex << std::setw(16) << std::setfill('0') << hash;
         return oss.str();
     }
 }

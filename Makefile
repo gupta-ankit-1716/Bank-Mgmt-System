@@ -1,9 +1,19 @@
 CXX        := g++
-MYSQL_INC  := -I/Users/ankitgupta/homebrew/opt/mysql-client/include
-MYSQL_LIBS := -L/Users/ankitgupta/homebrew/opt/mysql-client/lib -lmysqlclient -Wl,-rpath,/Users/ankitgupta/homebrew/opt/mysql-client/lib
 
+# Locate MySQL client headers/libs portably:
+# 1) mysql_config on PATH (Linux packages, MySQL installer)
+# 2) Homebrew's keg-only mysql-client on macOS (brew install mysql-client)
+MYSQL_CONFIG := $(shell command -v mysql_config 2>/dev/null)
+ifneq ($(MYSQL_CONFIG),)
+MYSQL_INC  := $(shell $(MYSQL_CONFIG) --include)
+MYSQL_LIBS := $(shell $(MYSQL_CONFIG) --libs)
+else
+BREW_MYSQL := $(shell brew --prefix mysql-client 2>/dev/null)
+MYSQL_INC  := -I$(BREW_MYSQL)/include
+MYSQL_LIBS := -L$(BREW_MYSQL)/lib -lmysqlclient -Wl,-rpath,$(BREW_MYSQL)/lib
+endif
 
-CXXFLAGS   := -std=c++17 -Wall -Wextra -Iinclude $(MYSQL_INC)
+CXXFLAGS   := -std=c++17 -Wall -Wextra -MMD -MP -Iinclude $(MYSQL_INC)
 LDFLAGS    := -lpthread $(MYSQL_LIBS)
 SRC_DIR    := src
 BUILD_DIR  := build
@@ -28,5 +38,7 @@ clean:
 
 run: all
 	./$(BIN_NAME)
+
+-include $(OBJS:.o=.d)
 
 .PHONY: all clean run

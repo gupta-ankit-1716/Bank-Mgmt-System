@@ -12,7 +12,9 @@ namespace { //ensures this fn is privately accessible to only this file
             hash *= 1099511628211ULL;
         }
         std::ostringstream oss;
-        oss << std::hex << hash;
+        // Zero-pad to 16 hex chars so a stored PIN hash is always
+        // recognised as a hash when loaded back
+        oss << std::hex << std::setw(16) << std::setfill('0') << hash;
         return oss.str();
     }
 }

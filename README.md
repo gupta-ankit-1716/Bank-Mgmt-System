@@ -22,7 +22,7 @@ The C++ backend is structured around strict OOP design patterns and separation o
 
 | OOP Concept | Implementation in RoyalMint Bank |
 | :--- | :--- |
-| **Abstraction** | `User` and `Account` are abstract base classes defining pure virtual interfaces (`displayDashboard()`, `withdraw()`) and virtual destructors (`~User()`, `~Account()`). |
+| **Abstraction** | `User` and `Account` are abstract base classes defining pure virtual interfaces (`getRoleDetails()`, `withdraw()`, `getAccountType()`) and virtual destructors (`~User()`, `~Account()`). |
 | **Inheritance** | `Customer` and `BankEmployee` inherit from `User`; `SavingsAccount` and `CurrentAccount` inherit from `Account`. |
 | **Runtime Polymorphism** | `BankService` operates on base `User*` and `Account*` pointers, dynamically resolving role-specific dashboards and account-specific withdrawal rules at runtime. |
 | **Encapsulation** | Sensitive fields (`passwordHash`, `pinHash`, `balance`, `minBalance`, `overdraftLimit`) are protected/private and mutated only through validated methods. |
@@ -78,7 +78,7 @@ Bank Management System/
 
 ## Database Setup (`royalmint_db`)
 
-Ensure MySQL Server is running locally on port `3306`, then initialize the database schema:
+Ensure MySQL Server is running locally on port `3306` and create the database (`CREATE DATABASE IF NOT EXISTS royalmint_db;`) — the tables below are created automatically on first launch by `FileStorage::ensureSchema`, and are shown here for reference:
 
 ```sql
 CREATE DATABASE IF NOT EXISTS royalmint_db;
@@ -89,8 +89,8 @@ CREATE TABLE IF NOT EXISTS users (
     role VARCHAR(32) NOT NULL,
     name VARCHAR(128) NOT NULL,
     passwordHash VARCHAR(64) NOT NULL,
-    phoneOrEmpId VARCHAR(64),
-    kycOrDept VARCHAR(128)
+    phoneOrEmpId VARCHAR(64) NOT NULL,
+    kycOrDept VARCHAR(128) NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS accounts (
@@ -98,9 +98,9 @@ CREATE TABLE IF NOT EXISTS accounts (
     customerId VARCHAR(64) NOT NULL,
     accountType VARCHAR(32) NOT NULL,
     balance DOUBLE NOT NULL,
-    isBlocked TINYINT(1) DEFAULT 0,
-    rateOrLimit DOUBLE DEFAULT 0.0,
-    minBalance DOUBLE DEFAULT 0.0
+    isBlocked TINYINT(1) NOT NULL,
+    rateOrOverdraft DOUBLE NOT NULL,
+    minBalance DOUBLE NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS cards (
@@ -108,9 +108,9 @@ CREATE TABLE IF NOT EXISTS cards (
     customerId VARCHAR(64) NOT NULL,
     pinHash VARCHAR(64) NOT NULL,
     cardType VARCHAR(32) NOT NULL,
-    creditLimit DOUBLE DEFAULT 0.0,
-    currentDebt DOUBLE DEFAULT 0.0,
-    isBlocked TINYINT(1) DEFAULT 0
+    creditLimit DOUBLE NOT NULL,
+    currentDebt DOUBLE NOT NULL,
+    blockStatus TINYINT(1) NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS loans (
@@ -120,7 +120,7 @@ CREATE TABLE IF NOT EXISTS loans (
     interestRate DOUBLE NOT NULL,
     tenureMonths INT NOT NULL,
     outstandingBalance DOUBLE NOT NULL,
-    isApproved TINYINT(1) DEFAULT 0
+    isApproved TINYINT(1) NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS transactions (
@@ -141,7 +141,7 @@ CREATE TABLE IF NOT EXISTS transactions (
 
 ### Prerequisites
 * `g++` with C++17 support
-* MySQL Server & `libmysqlclient` development headers/libraries (e.g., `/usr/local/mysql/include` and `/usr/local/mysql/lib` on macOS)
+* MySQL Server & `libmysqlclient` development headers/libraries — the Makefile finds them via `mysql_config` if it is on your `PATH`, otherwise via Homebrew on macOS (`brew install mysql-client`)
 
 ### Compilation & Execution
 
@@ -166,15 +166,22 @@ CREATE TABLE IF NOT EXISTS transactions (
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `POST` | `/api/login` | Authenticates a Customer or Bank Employee and returns role dashboard state. |
 | `POST` | `/api/register` | Registers a new `Customer` and persists to MySQL via `saveState()`. |
-| `POST` | `/api/accounts/open` | Opens a new `SavingsAccount` or `CurrentAccount` for a customer. |
-| `POST` | `/api/accounts/deposit` | Deposits funds and records a `Transaction`. |
-| `POST` | `/api/accounts/withdraw` | Executes polymorphic withdrawal checks and updates balance. |
-| `POST` | `/api/accounts/transfer` | Transfers funds between two accounts atomically. |
+| `POST` | `/api/login` | Authenticates a Customer or Bank Employee and returns role dashboard state. |
+| `GET` | `/api/customer/:id` | Returns a customer's accounts, transactions, cards, and loans. |
+| `POST` | `/api/accounts` | Opens a new `SavingsAccount` or `CurrentAccount` for a customer. |
+| `POST` | `/api/deposit` | Deposits funds and records a `Transaction`. |
+| `POST` | `/api/withdraw` | Executes polymorphic withdrawal checks and updates balance. |
+| `POST` | `/api/transfer` | Transfers funds between two accounts. |
 | `POST` | `/api/cards/issue` | Issues a new card linked to a customer. |
+| `POST` | `/api/cards/block` | Toggles a card's blocked status. |
 | `POST` | `/api/loans/apply` | Submits a customer loan application. |
-| `POST` | `/api/loans/approve` | Approves a pending loan (Bank Employee role). |
+| `POST` | `/api/loans/repay` | Pays one EMI from an account towards an approved loan. |
+| `GET` | `/api/admin/overview` | Employee view: all users, accounts, loans, and total liquidity. |
+| `POST` | `/api/admin/kyc` | Marks a customer's KYC as verified (Bank Employee role). |
+| `POST` | `/api/admin/account-block` | Freezes or unfreezes an account (Bank Employee role). |
+| `POST` | `/api/admin/loan-approve` | Approves a pending loan and disburses the principal (Bank Employee role). |
+| `POST` | `/api/admin/apply-interest` | Applies annual interest to all savings accounts (Bank Employee role). |
 
 
 License
