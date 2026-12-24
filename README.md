@@ -175,3 +175,7 @@ CREATE TABLE IF NOT EXISTS transactions (
 | `POST` | `/api/cards/issue` | Issues a new card linked to a customer. |
 | `POST` | `/api/loans/apply` | Submits a customer loan application. |
 | `POST` | `/api/loans/approve` | Approves a pending loan (Bank Employee role). |
+
+
+License
+This project is open source and available for educational and portfolio use.
